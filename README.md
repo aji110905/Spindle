@@ -33,6 +33,33 @@ plugins {
 }
 ```
 
+## 前置要求：子项目必须应用 maven-publish
+
+插件初始化时会检查**每个子项目**是否都应用了 `maven-publish` 插件；检查发生在配置阶段结束、任何任务执行之前，因此问题会在构建开始阶段暴露。
+
+- 只要有子项目缺失该插件，构建立即失败，错误信息会**一次性列出所有**缺失的项目路径（多级子项目同样检查，如 `:app:inner`）；
+- **根项目不要求**应用 `maven-publish`，只有子项目需要；
+- 没有子项目时，检查自然通过；
+- 由根脚本统一应用（`subprojects { apply plugin: 'maven-publish' }`）同样视为已安装。
+
+每个子项目的 `build.gradle`：
+
+```groovy
+plugins {
+    id 'java'
+    id 'maven-publish'   // 必须
+}
+```
+
+未满足时的报错示例：
+
+```
+The spindle plugin requires the 'maven-publish' plugin to be applied in every subproject, but it is missing in:
+  - :app
+  - :core
+Add `id 'maven-publish'` to the plugins block of each listed subproject's build script. The root project does not need the 'maven-publish' plugin.
+```
+
 ## 配置项
 
 插件通过 `spindle` 扩展暴露配置。字段分为四类：**自动生成**、**必填**、**固定值**、**可选**。

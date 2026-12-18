@@ -33,6 +33,33 @@ plugins {
 }
 ```
 
+## Requirement: every subproject must apply maven-publish
+
+When the plugin initializes, it checks that **every subproject** has applied the `maven-publish` plugin. The check runs at the end of the configuration phase, before any task executes, so problems surface at the start of the build.
+
+- If any subproject is missing the plugin, the build fails immediately and the error message lists **all** offending project paths at once (nested subprojects are checked too, e.g. `:app:inner`);
+- The **root project is exempt**: it does not need `maven-publish`, only subprojects do;
+- When there are no subprojects, the check passes trivially;
+- Applying it centrally from the root script (`subprojects { apply plugin: 'maven-publish' }`) also counts as applied.
+
+In each subproject's `build.gradle`:
+
+```groovy
+plugins {
+    id 'java'
+    id 'maven-publish'   // required
+}
+```
+
+Example failure message:
+
+```
+The spindle plugin requires the 'maven-publish' plugin to be applied in every subproject, but it is missing in:
+  - :app
+  - :core
+Add `id 'maven-publish'` to the plugins block of each listed subproject's build script. The root project does not need the 'maven-publish' plugin.
+```
+
 ## Configuration
 
 The plugin exposes configuration through the `spindle` extension. Fields are grouped into four categories: **auto-generated**, **required**, **fixed**, and **optional**.
