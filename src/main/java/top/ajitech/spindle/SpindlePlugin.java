@@ -10,6 +10,7 @@ import java.util.StringJoiner;
 
 public class SpindlePlugin implements Plugin<Project> {
     public static final String EXTENSION_NAME = "spindle";
+
     public static final String TASK_NAME = "publishToModrinth";
     public static final String COLLECT_LIBS_TASK_NAME = "collectLibs";
     public static final String CLEAN_ARTIFACTS_TASK_NAME = "cleanArtifacts";

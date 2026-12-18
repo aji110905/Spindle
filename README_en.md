@@ -124,7 +124,7 @@ spindle {
     versionType = 'release'
     // status = 'listed'
     // requestedStatus = 'listed'
-    //fileDirectory = 'build/libs'
+    // fileDirectory = 'build/libs'
     // maxMinecraftVersion = '26.3' // Optional; auto-fetches the latest release when unset
 
     dependencies {

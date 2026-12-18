@@ -124,7 +124,7 @@ spindle {
     versionType = 'release'
     // status = 'listed'
     // requestedStatus = 'listed'
-    //fileDirectory = 'build/libs'
+    // fileDirectory = 'build/libs'
     // maxMinecraftVersion = '26.3' // 可选，未配置时自动获取最新正式版
 
     dependencies {
