@@ -13,6 +13,7 @@ public class SpindlePlugin implements Plugin<Project> {
     public static final String TASK_NAME = "publishToModrinth";
     public static final String COLLECT_LIBS_TASK_NAME = "collectLibs";
     public static final String CLEAN_ARTIFACTS_TASK_NAME = "cleanArtifacts";
+    public static final String PUBLISH_ALL_TASK_NAME = "publishAll";
 
     public static final String MAVEN_PUBLISH_PLUGIN_ID = "maven-publish";
 
@@ -76,6 +77,17 @@ public class SpindlePlugin implements Plugin<Project> {
         project.getTasks().register(CLEAN_ARTIFACTS_TASK_NAME, CleanArtifactsTask.class, task -> {
             task.setGroup("build");
             task.setDescription("Deletes all subdirectories and non-conforming files under the root project's build/libs, and among the remaining files keeps only those with the latest mod version.");
+        });
+
+        project.getTasks().register(PUBLISH_ALL_TASK_NAME, task -> {
+            task.setGroup("publishing");
+            task.setDescription("Runs the publish task of every subproject; the root project itself is excluded.");
+            for (Project subproject : project.getAllprojects()) {
+                if (subproject == project) {
+                    continue;
+                }
+                task.dependsOn(subproject.getPath() + ":" + "publish");
+            }
         });
     }
 }

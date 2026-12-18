@@ -179,6 +179,18 @@ Cleans the root project's `build/libs` directory, keeping only files that confor
 
 If the directory does not exist or no conforming file remains, it returns with a message and does nothing.
 
+### publishAll
+
+```bash
+./gradlew publishAll
+```
+
+An aggregate task registered in the `publishing` group that triggers the `publish` task of **every subproject** (the root project itself is excluded). Nested subprojects are covered too (e.g. `:app:inner:publish`).
+
+- The root project is not involved: it is unaffected even if `maven-publish` is not applied to it;
+- What is triggered is the `publish` task provided by each subproject's `maven-publish` plugin, which is already enforced by the "Requirement" check above;
+- If any subproject's `publish` fails, the build stops immediately and the remaining tasks do not run.
+
 ## File naming rule
 
 The file name must match:

@@ -179,6 +179,18 @@ spindle {
 
 目录不存在或无符合命名规则的文件时，直接结束并提示，不做任何操作。
 
+### publishAll
+
+```bash
+./gradlew publishAll
+```
+
+在 `publishing` 组中注册的聚合任务，一次性触发**除根项目外**每个子项目的 `publish` 任务（多级子项目同样覆盖，如 `:app:inner:publish`）。
+
+- 根项目自身不参与，即使它没有应用 `maven-publish` 也不受影响；
+- 触发的是子项目 `maven-publish` 插件提供的 `publish` 任务，依赖已在「前置要求」中强制；
+- 任一子项目 `publish` 失败，构建立即终止，其余未执行的任务不会运行。
+
 ## 文件命名规则
 
 文件名必须匹配：
