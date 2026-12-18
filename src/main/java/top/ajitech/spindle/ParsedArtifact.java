@@ -1,6 +1,6 @@
-package top.ajitech.modrinthpublish;
+package top.ajitech.spindle;
 
-import top.ajitech.modrinthpublish.util.StringUtil;
+import top.ajitech.spindle.util.StringUtil;
 
 import java.io.File;
 import java.util.regex.Matcher;

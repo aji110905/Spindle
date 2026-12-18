@@ -1,4 +1,4 @@
-# Modrinth Publish
+# Spindle
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/aji110905/Modrinth-Publish/blob/release/LICENSE)
 
@@ -29,13 +29,13 @@ pluginManagement {
 
 ```groovy
 plugins {
-    id 'top.ajitech.modrinthpublish' version '1.0.0'
+    id 'top.ajitech.spindle' version '1.0.0'
 }
 ```
 
 ## 配置项
 
-插件通过 `modrinthPublish` 扩展暴露配置。字段分为四类：**自动生成**、**必填**、**固定值**、**可选**。
+插件通过 `spindle` 扩展暴露配置。字段分为四类：**自动生成**、**必填**、**固定值**、**可选**。
 
 ### 必填配置
 
@@ -81,10 +81,10 @@ plugins {
 
 ```groovy
 plugins {
-    id 'top.ajitech.modrinthpublish'
+    id 'top.ajitech.spindle'
 }
 
-modrinthPublish {
+spindle {
     modName = 'My Mod'                       // 可选，用于生成版本标题前缀
     projectId = 'P7dR8mSH'                   // 必填
     // 推荐从环境变量 / Gradle 属性读取，避免硬编码

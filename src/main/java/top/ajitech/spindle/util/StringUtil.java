@@ -1,4 +1,4 @@
-package top.ajitech.modrinthpublish.util;
+package top.ajitech.spindle.util;
 
 public final class StringUtil {
     private StringUtil() {

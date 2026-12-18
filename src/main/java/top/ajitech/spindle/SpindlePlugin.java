@@ -1,11 +1,11 @@
-package top.ajitech.modrinthpublish;
+package top.ajitech.spindle;
 
 import org.gradle.api.GradleException;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 
-public class ModrinthPublishPlugin implements Plugin<Project> {
-    public static final String EXTENSION_NAME = "modrinthPublish";
+public class SpindlePlugin implements Plugin<Project> {
+    public static final String EXTENSION_NAME = "spindle";
     public static final String TASK_NAME = "publishToModrinth";
     public static final String COLLECT_LIBS_TASK_NAME = "collectLibs";
     public static final String CLEAN_ARTIFACTS_TASK_NAME = "cleanArtifacts";
@@ -14,10 +14,10 @@ public class ModrinthPublishPlugin implements Plugin<Project> {
     public void apply(Project project) {
         //确保插件只能应用于 root 项目，应用于子项目时在配置阶段直接报错终止。
         if (project != project.getRootProject()) {
-            throw new GradleException("The modrinth-publish plugin can only be applied to the root project, but it was applied to subproject \"" + project.getPath() + "\". Apply the plugin in the build script of the root project.");
+            throw new GradleException("The spindle plugin can only be applied to the root project, but it was applied to subproject \"" + project.getPath() + "\". Apply the plugin in the build script of the root project.");
         }
 
-        ModrinthPublishExtension extension = project.getExtensions().create(EXTENSION_NAME, ModrinthPublishExtension.class);
+        SpindleExtension extension = project.getExtensions().create(EXTENSION_NAME, SpindleExtension.class);
 
         project.getTasks().register(TASK_NAME, PublishToModrinthTask.class, task -> {
             task.setGroup("publishing");

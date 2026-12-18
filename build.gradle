@@ -29,10 +29,10 @@ tasks.named('processResources') {
 
 gradlePlugin {
     plugins {
-        modrinthPublish {
-            id = 'top.ajitech.modrinthpublish'
-            implementationClass = 'top.ajitech.modrinthpublish.ModrinthPublishPlugin'
-            displayName = 'Modrinth Publish'
+        spindle {
+            id = 'top.ajitech.spindle'
+            implementationClass = 'top.ajitech.spindle.SpindlePlugin'
+            displayName = 'Spindle'
             description = 'Publish the Mod to the Modrinth platform via the Create Version API, using Gson and OkHttp.'
         }
     }

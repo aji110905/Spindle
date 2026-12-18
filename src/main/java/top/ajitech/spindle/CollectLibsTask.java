@@ -1,4 +1,4 @@
-package top.ajitech.modrinthpublish;
+package top.ajitech.spindle;
 
 import java.io.File;
 import java.io.IOException;

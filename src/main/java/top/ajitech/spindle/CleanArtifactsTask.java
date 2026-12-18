@@ -1,4 +1,4 @@
-package top.ajitech.modrinthpublish;
+package top.ajitech.spindle;
 
 import java.io.File;
 import java.io.IOException;
@@ -31,7 +31,7 @@ public class CleanArtifactsTask extends DefaultTask {
 
         // 目录不存在时无需清理
         if (!rootLibs.exists()) {
-            getLogger().lifecycle("[modrinth-publish] Directory does not exist, nothing to clean: {}", rootLibs.getAbsolutePath());
+            getLogger().lifecycle("[spindle] Directory does not exist, nothing to clean: {}", rootLibs.getAbsolutePath());
             return;
         }
         if (!rootLibs.isDirectory()) {
@@ -56,7 +56,7 @@ public class CleanArtifactsTask extends DefaultTask {
 
         // 如果没有符合命名规则的文件则无需清理
         if (artifacts.isEmpty()) {
-            getLogger().lifecycle("[modrinth-publish] No file matching the naming rule ({}) remains under {}.", ParsedArtifact.FILE_NAME_PATTERN, rootLibs.getAbsolutePath());
+            getLogger().lifecycle("[spindle] No file matching the naming rule ({}) remains under {}.", ParsedArtifact.FILE_NAME_PATTERN, rootLibs.getAbsolutePath());
             return;
         }
 
@@ -65,7 +65,7 @@ public class CleanArtifactsTask extends DefaultTask {
                 .map(artifact -> McVersion.parse(artifact.getModVersion()))
                 .max(Comparator.naturalOrder())
                 .orElseThrow(() -> new GradleException("Failed to determine the latest mod version."));
-        getLogger().lifecycle("[modrinth-publish] Latest mod version: {}", latestVersion);
+        getLogger().lifecycle("[spindle] Latest mod version: {}", latestVersion);
 
         // 仅保留最新 mod version 对应的文件，删除其余文件
         for (ParsedArtifact artifact : artifacts) {
@@ -89,7 +89,7 @@ public class CleanArtifactsTask extends DefaultTask {
             } else {
                 Files.delete(path);
             }
-            getLogger().lifecycle("[modrinth-publish] Deleted: {}", file.getAbsolutePath());
+            getLogger().lifecycle("[spindle] Deleted: {}", file.getAbsolutePath());
         } catch (IOException e) {
             throw new GradleException("Failed to delete: " + file.getAbsolutePath() + " (" + e.getMessage() + ")", e);
         }

@@ -1,4 +1,4 @@
-package top.ajitech.modrinthpublish;
+package top.ajitech.spindle;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -19,7 +19,7 @@ import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
-import top.ajitech.modrinthpublish.util.StringUtil;
+import top.ajitech.spindle.util.StringUtil;
 
 @DisableCachingByDefault(because = "The publish task performs network requests, so its results cannot be cached")
 public class PublishToModrinthTask extends DefaultTask {
@@ -213,7 +213,7 @@ public class PublishToModrinthTask extends DefaultTask {
         String configuredMax = getMaxMinecraftVersion().getOrNull();
         boolean isMaxConfigured = !StringUtil.isEmpty(configuredMax);
         McVersion maxVersion = isMaxConfigured ? McVersion.parse(configuredMax) : knownVersions.get(knownVersions.size() - 1);
-        getLogger().lifecycle("[modrinth-publish] Max Minecraft version: {} ({})", maxVersion, isMaxConfigured ? "from configuration" : "from Modrinth API");
+        getLogger().lifecycle("[spindle] Max Minecraft version: {} ({})", maxVersion, isMaxConfigured ? "from configuration" : "from Modrinth API");
 
         // 计算每个文件的 Minecraft 版本范围
         Map<McVersion, VersionRange> ranges = new LinkedHashMap<>();
@@ -222,7 +222,7 @@ public class PublishToModrinthTask extends DefaultTask {
             McVersion upper = (i + 1 < versions.size()) ? versions.get(i + 1).previousOfLastSegment() : maxVersion;
             ranges.put(current, new VersionRange(current, upper));
         }
-        getLogger().lifecycle("[modrinth-publish] Minecraft version range calculation result:");
+        getLogger().lifecycle("[spindle] Minecraft version range calculation result:");
         for (Map.Entry<McVersion, VersionRange> entry : ranges.entrySet()) {
             getLogger().lifecycle("  mc{}  ->  {}", entry.getKey(), entry.getValue());
         }
@@ -258,13 +258,13 @@ public class PublishToModrinthTask extends DefaultTask {
                     artifact.getFile()
             );
 
-            getLogger().lifecycle("[modrinth-publish] Publishing {}.", artifact.getFile().getName());
+            getLogger().lifecycle("[spindle] Publishing {}.", artifact.getFile().getName());
             String versionId = client.createVersion(request);
-            getLogger().lifecycle("[modrinth-publish] Published {}, version Id {}.", artifact.getFile().getName(), versionId);
+            getLogger().lifecycle("[spindle] Published {}, version Id {}.", artifact.getFile().getName(), versionId);
             published++;
         }
 
-        getLogger().lifecycle("[modrinth-publish] Done, published {} version(s).", published);
+        getLogger().lifecycle("[spindle] Done, published {} version(s).", published);
     }
 
     private static String requireConfigured(Property<String> value, String name) {

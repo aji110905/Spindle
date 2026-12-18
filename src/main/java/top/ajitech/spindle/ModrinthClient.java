@@ -1,4 +1,4 @@
-package top.ajitech.modrinthpublish;
+package top.ajitech.spindle;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -20,14 +20,14 @@ import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 import org.gradle.api.GradleException;
-import top.ajitech.modrinthpublish.util.JsonUtil;
-import top.ajitech.modrinthpublish.util.StringUtil;
+import top.ajitech.spindle.util.JsonUtil;
+import top.ajitech.spindle.util.StringUtil;
 
 public class ModrinthClient {
 
     public static final String API_BASE_URL = "https://api.modrinth.com/v2/";
 
-    private static final String USER_AGENT = "aji/modrinth-publish-plugin/" + resolvePluginVersion() + " (Gradle plugin)";
+    private static final String USER_AGENT = "aji/spindle-plugin/" + resolvePluginVersion() + " (Gradle plugin)";
 
     public static final String FILE_PART_NAME = "file";
 

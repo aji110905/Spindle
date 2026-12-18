@@ -1,10 +1,10 @@
-package top.ajitech.modrinthpublish;
+package top.ajitech.spindle;
 
 import java.util.ArrayList;
 import java.util.List;
 import org.gradle.api.Action;
 
-public class ModrinthPublishExtension {
+public class SpindleExtension {
     private final DependencyContainer dependencyContainer = new DependencyContainer();
 
     private String projectId;

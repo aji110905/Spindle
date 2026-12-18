@@ -1,4 +1,4 @@
-# Modrinth Publish
+# Spindle
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/aji110905/Modrinth-Publish/blob/release/LICENSE)
 
@@ -29,13 +29,13 @@ pluginManagement {
 
 ```groovy
 plugins {
-    id 'top.ajitech.modrinthpublish' version '1.0.0'
+    id 'top.ajitech.spindle' version '1.0.0'
 }
 ```
 
 ## Configuration
 
-The plugin exposes configuration through the `modrinthPublish` extension. Fields are grouped into four categories: **auto-generated**, **required**, **fixed**, and **optional**.
+The plugin exposes configuration through the `spindle` extension. Fields are grouped into four categories: **auto-generated**, **required**, **fixed**, and **optional**.
 
 ### Required configuration
 
@@ -81,10 +81,10 @@ The following fields **cannot be configured** and are handled automatically by t
 
 ```groovy
 plugins {
-    id 'top.ajitech.modrinthpublish'
+    id 'top.ajitech.spindle'
 }
 
-modrinthPublish {
+spindle {
     modName = 'My Mod'                       // Optional, used as the version title prefix
     projectId = 'P7dR8mSH'                   // Required
     // Recommended: read from an environment variable / Gradle property to avoid hardcoding
