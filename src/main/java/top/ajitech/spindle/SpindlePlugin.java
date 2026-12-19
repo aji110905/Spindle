@@ -72,12 +72,14 @@ public class SpindlePlugin implements Plugin<Project> {
 
         project.getTasks().register(COLLECT_LIBS_TASK_NAME, CollectLibsTask.class, task -> {
             task.setGroup("build");
-            task.setDescription("Moves all files and directories under each subproject's build/libs recursively into the root project's build/libs directory.");
+            task.setDescription("Moves all files and directories under each subproject's build/libs recursively into the root project's configured file directory.");
+            task.getFileDirectory().set(project.provider(extension::getFileDirectory));
         });
 
         project.getTasks().register(CLEAN_ARTIFACTS_TASK_NAME, CleanArtifactsTask.class, task -> {
             task.setGroup("build");
-            task.setDescription("Deletes all subdirectories and non-conforming files under the root project's build/libs, and among the remaining files keeps only those with the latest mod version.");
+            task.setDescription("Deletes all subdirectories and non-conforming files under the root project's configured file directory, and among the remaining files keeps only those with the latest mod version.");
+            task.getFileDirectory().set(project.provider(extension::getFileDirectory));
         });
 
         project.getTasks().register(PUBLISH_ALL_TASK_NAME, task -> {

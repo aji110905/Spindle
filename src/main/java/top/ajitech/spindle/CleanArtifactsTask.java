@@ -8,26 +8,35 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
+import javax.inject.Inject;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
-import org.gradle.api.Project;
+import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.Property;
+import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 
 @DisableCachingByDefault(because = "This task deletes files on disk, so its result cannot be cached.")
 public class CleanArtifactsTask extends DefaultTask {
 
-    public CleanArtifactsTask() {
+    private final Property<String> fileDirectory;
+
+    @Inject
+    public CleanArtifactsTask(ObjectFactory objects) {
+        this.fileDirectory = objects.property(String.class);
         getOutputs().upToDateWhen(task -> false);
+    }
+
+    @Input
+    public Property<String> getFileDirectory() {
+        return fileDirectory;
     }
 
     @TaskAction
     public void cleanArtifacts() {
-        // 获取根项目
-        Project rootProject = getProject().getRootProject();
-
-        // 获取根项目 build/libs 目录
-        File rootLibs = new File(rootProject.getLayout().getBuildDirectory().get().getAsFile(), "libs");
+        // 获取配置的目标目录（fileDirectory，相对根项目解析，默认 build/libs）
+        File rootLibs = new File(getProject().getRootProject().getProjectDir(), getFileDirectory().get());
 
         // 目录不存在时无需清理
         if (!rootLibs.exists()) {

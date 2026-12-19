@@ -7,17 +7,30 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import javax.inject.Inject;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
+import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.Project;
+import org.gradle.api.provider.Property;
+import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 
 @DisableCachingByDefault(because = "This task moves files on disk, so its result cannot be cached.")
 public class CollectLibsTask extends DefaultTask {
 
-    public CollectLibsTask() {
+    private final Property<String> fileDirectory;
+
+    @Inject
+    public CollectLibsTask(ObjectFactory objects) {
+        this.fileDirectory = objects.property(String.class);
         getOutputs().upToDateWhen(task -> false);
+    }
+
+    @Input
+    public Property<String> getFileDirectory() {
+        return fileDirectory;
     }
 
     @TaskAction
@@ -25,8 +38,8 @@ public class CollectLibsTask extends DefaultTask {
         //获取根项目
         Project rootProject = getProject().getRootProject();
 
-        //获取根项目build/libs目录
-        File rootLibs = new File(rootProject.getLayout().getBuildDirectory().get().getAsFile(), "libs");
+        //获取配置的目标目录
+        File rootLibs = new File(rootProject.getProjectDir(), getFileDirectory().get());
 
         //确保根项目build/libs目录存在
         if (!rootLibs.exists()) {
