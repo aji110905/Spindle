@@ -1,6 +1,5 @@
 package top.ajitech.spindle.publish.modrinth;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -21,6 +20,7 @@ import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 import top.ajitech.spindle.entry.McVersion;
 import top.ajitech.spindle.entry.ParsedArtifact;
+import top.ajitech.spindle.publish.ArtifactScanner;
 import top.ajitech.spindle.util.StringUtil;
 
 @DisableCachingByDefault(because = "The publish task performs network requests, so its results cannot be cached")
@@ -136,61 +136,11 @@ public class PublishToModrinthTask extends DefaultTask {
         // 校验必填参数
         String projectId = requireConfigured(getProjectId(), "projectId (Modrinth project ID)");
         String token = requireConfigured(getToken(), "token (Modrinth access token)");
-        // loaders 与 environment 均为可选配置：未配置时不随请求发送。
-        String environment = getEnvironment().getOrNull();
-        List<String> loaders = getLoaders().getOrElse(Collections.emptyList());
 
-        // 扫描文件目录，获取排序后的待发布文件列表
-        File directory = getProjectDirectory().dir(getFileDirectory().get()).get().getAsFile();
-        if (!directory.exists()) {
-            throw new GradleException("File path does not exist: " + directory.getAbsolutePath());
-        }
-        if (!directory.isDirectory()) {
-            throw new GradleException("File path is not a directory: " + directory.getAbsolutePath());
-        }
-        File[] entries = directory.listFiles();
-        if (entries == null) {
-            entries = new File[0];
-        }
-        List<String> directories = new ArrayList<>();
-        List<String> invalidFiles = new ArrayList<>();
-        List<ParsedArtifact> artifacts = new ArrayList<>();
-        for (File entry : entries) {
-            if (entry.isDirectory()) {
-                directories.add(entry.getName());
-                continue;
-            }
-            if (!ParsedArtifact.matches(entry.getName())) {
-                invalidFiles.add(entry.getName());
-                continue;
-            }
-            artifacts.add(ParsedArtifact.parse(entry));
-        }
-        boolean directoriesEmpty = directories.isEmpty();
-        boolean invalidFilesEmpty = invalidFiles.isEmpty();
-        if (!directoriesEmpty || !invalidFilesEmpty) {
-            StringBuilder message = new StringBuilder("Validation failed for path " + directory.getAbsolutePath() + ":");
-            if (!directoriesEmpty) {
-                message.append("\n  Folders are not allowed, but found: ").append(String.join(", ", directories));
-            }
-            if (!invalidFilesEmpty) {
-                message.append("\n  The following files do not match the naming rule ").append(ParsedArtifact.FILE_NAME_PATTERN)
-                        .append(": ").append(String.join(", ", invalidFiles));
-            }
-            throw new GradleException(message.toString());
-        }
-        if (artifacts.isEmpty()) {
-            throw new GradleException("No file matching the naming rule (" + ParsedArtifact.FILE_NAME_PATTERN + ") was found under path " + directory.getAbsolutePath() + ".");
-        }
+        // 扫描文件
+        List<ParsedArtifact> artifacts = new ArtifactScanner(getProjectDirectory().dir(getFileDirectory().get()).get().getAsFile()).scan();
 
-        // 校验所有文件的 ModVersion 必须一致
-        String modVersion = artifacts.get(0).getModVersion();
-        for (ParsedArtifact artifact : artifacts) {
-            if (!modVersion.equals(artifact.getModVersion())) {
-                throw new GradleException("All files must have the same ModVersion, but found \"" + modVersion + "\" and \"" + artifact.getModVersion() + "\" (file: " + artifact.getFile().getName() + ").");
-            }
-        }
-
+        // 按 Minecraft 版本号排序
         artifacts.sort(Comparator.comparing(ParsedArtifact::getMinecraftVersion));
 
         // 获取所有文件的 Minecraft 版本号
@@ -254,8 +204,8 @@ public class PublishToModrinthTask extends DefaultTask {
                     artifact.versionNumber(),
                     gameVersions,
                     projectId,
-                    loaders,
-                    environment,
+                    getLoaders().getOrElse(Collections.emptyList()),
+                    getEnvironment().getOrNull(),
                     string,
                     getVersionType().getOrNull(),
                     getStatus().getOrNull(),
