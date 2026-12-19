@@ -1,9 +1,7 @@
 package top.ajitech.spindle.publish.modrinth;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
+import com.google.gson.*;
+
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -35,7 +33,6 @@ public class ModrinthClient {
     private static final MediaType JAR_MEDIA_TYPE = MediaType.parse("application/java-archive");
 
     private final String token;
-    private final Gson gson = new Gson();
 
     public ModrinthClient(String token) {
         this.token = token;
@@ -52,7 +49,7 @@ public class ModrinthClient {
         String responseBody = execute(request, "Fetching Modrinth game version tags");
 
         // 解析 JSON 响应
-        JsonArray tags = gson.fromJson(responseBody, JsonArray.class);
+        JsonArray tags = JsonParser.parseString(responseBody).getAsJsonArray();
         if (tags == null) {
             throw new GradleException("Unexpected Modrinth game version tag response format: " + responseBody);
         }
@@ -124,7 +121,7 @@ public class ModrinthClient {
         }
 
         //构建 multipart 请求体
-        RequestBody dataBody = RequestBody.create(gson.toJson(data), JSON_MEDIA_TYPE);
+        RequestBody dataBody = RequestBody.create(data.toString(), JSON_MEDIA_TYPE);
         RequestBody fileBody = RequestBody.create(request.file(), JAR_MEDIA_TYPE);
         MultipartBody body = new MultipartBody.Builder()
                 .setType(MultipartBody.FORM)
@@ -143,7 +140,7 @@ public class ModrinthClient {
         String responseBody = execute(httpRequest, "Publishing version " + request.versionNumber());
 
         // 解析 JSON 响应并提取版本 ID
-        return gson.fromJson(responseBody, JsonObject.class).get("id").getAsString();
+        return JsonParser.parseString(responseBody).getAsJsonObject().get("id").getAsString();
     }
 
     private String execute(Request.Builder request, String description) {
