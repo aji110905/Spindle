@@ -6,7 +6,7 @@
 
 一个用于将构建产物发布到[Modrinth](https://modrinth.com/)的Gradle插件。
 
-插件会扫描指定目录下的所有文件，**根据文件名**解析出模组版本与 Minecraft 版本，自动生成版本标题、版本号与 `game_versions`，再逐个文件调用 Modrinth Create Version API 创建版本。
+插件会扫描指定目录下的所有文件，**根据文件名**解析出模组版本与 Minecraft 版本，自动生成版本标题、版本号与 `game_versions`，再逐个文件调用 Modrinth Create Version API 创建版本。同时支持将构建产物发布为一个 GitHub Release，全部 jar 作为多个资产（asset）上传。
 
 底层使用 **Gson** 解析 / 组装 JSON、**OkHttp** 发送网络请求，并将这些依赖打包为 **fat JAR** 随插件一起分发。
 
@@ -68,7 +68,7 @@ Add `id 'maven-publish'` to the plugins block of each listed subproject's build 
 
 | 配置项 | 类型 | 说明 |
 |---|---|---|
-| `fileDirectory` | `String` | 待发布文件所在目录，默认 `build/libs`。该配置同时作用于 `publishToModrinth`、`collectLibs` 与 `cleanArtifacts` 任务 |
+| `fileDirectory` | `String` | 待发布文件所在目录，默认 `build/libs`。该配置同时作用于 `publishToModrinth`、`publishToGithub`、`collectLibs` 与 `cleanArtifacts` 任务 |
 
 ### spindle.publish
 
@@ -102,6 +102,32 @@ Add `id 'maven-publish'` to the plugins block of each listed subproject's build 
 
 依赖类型（`dependency_type`）支持：`required`、`optional`、`incompatible`、`embedded`。
 
+### spindle.publish.github（必填配置）
+
+| 配置项 | 类型 | 说明 |
+|---|---|---|
+| `token` | `String` | GitHub 个人访问令牌（PAT）。建议不要硬编码，可从环境变量或 Gradle 属性读取 |
+| `owner` | `String` | 仓库所有者（个人用户名或组织名） |
+| `repo` | `String` | 仓库名称 |
+
+### spindle.publish.github（可选配置）
+
+| 配置项 | 类型 | 说明 |
+|---|---|---|
+| `tagTemplate` | `String` | 发布标签（`tag_name`）模板，使用 `{version}` 占位符，`{version}` 替换为文件名中的**模组版本**。默认 `v{version}`，例如模组版本 `1.0.0` 生成标签 `v1.0.0` |
+| `label` | 枚举 | 发布形态标签，决定创建 Release 时发送的 `prerelease` 与 `make_latest`，可选 `none` / `pre` / `latest`，默认 `latest` |
+| `targetCommitish` | `String` | 打标指向的分支或提交（如 `main`、`release` 或某个 commit SHA）。未配置时不随请求发送，由 GitHub 使用仓库默认分支 |
+
+`label` 的取值映射：
+
+| `label` | `prerelease` | `make_latest` |
+|---|---|---|
+| `none` | `false` | `false` |
+| `pre` | `true` | `false` |
+| `latest` | `false` | `true` |
+
+> 三个取值都会**显式发送** `prerelease` 与 `make_latest`，避免依赖 GitHub 的默认行为。
+
 ### 不可配置字段
 
 以下字段**不可配置**，由插件自动处理（向 Modrinth 发送请求时的他参数）：
@@ -113,6 +139,21 @@ Add `id 'maven-publish'` to the plugins block of each listed subproject's build 
 | `game_versions` | 自动生成：按文件名推导的 Minecraft 版本范围映射出的正式版列表 |
 | `featured` | 固定发送 `false` |
 | `file_parts` / `primary_file` | 固定为单个上传文件（模组 jar），字段名固定为 `file` |
+
+### GitHub 不可配置字段
+
+以下字段**不可配置**，由插件自动处理（向 GitHub 发送请求时的参数）：
+
+| 字段 | 处理方式 |
+|---|---|
+| `name` | 自动生成：`{modName} {modVersion}`（无 `modName` 时为 `{modVersion}`），`modVersion` 取自文件名中的模组版本 |
+| `tag_name` | 自动生成：用 `tagTemplate` 展开 `{version}` 占位符得到 |
+| `body` | 复用 `spindle.publish.changelog`；未配置时不随请求发送。不做多文件的非首个文件覆盖逻辑 |
+| `draft` | 固定发送 `false` |
+| `prerelease` / `make_latest` | 由 `label` 唯一决定（见上表） |
+| `target_commitish` | 未配置时不发送，由 GitHub 使用默认分支 |
+
+请求头固定携带：`Authorization: Bearer {token}`、`Accept: application/vnd.github+json`、`X-GitHub-Api-Version: 2026-03-10`（GitHub 当前推荐的稳定 API 版本）与可唯一识别客户端的 `User-Agent`。
 
 ### 完整示例
 
@@ -148,6 +189,18 @@ spindle {
                 embedded 'my-lib'          // 内嵌依赖
             }
         }
+
+        github {
+            owner = 'aji110905'               // 必填
+            repo = 'Modrinth-Publish'         // 必填
+            // 推荐从环境变量 / Gradle 属性读取，避免硬编码
+            token = System.getenv('GITHUB_TOKEN') ?: project.findProperty('githubToken')
+
+            // 以下均为可选
+            tagTemplate = 'v{version}'        // 默认 v{version}，{version} 替换为模组版本
+            label = 'latest'                  // none / pre / latest，默认 latest
+            // targetCommitish = 'main'       // 未配置时由 GitHub 使用默认分支
+        }
     }
 }
 ```
@@ -168,6 +221,24 @@ spindle {
 4. 从文件名解析模组标识、模组版本、Minecraft 版本；
 5. 计算每个文件覆盖的游戏版本范围；
 6. 逐文件调用 `POST https://api.modrinth.com/v2/version` 创建版本并上传文件。
+
+### 发布到 GitHub Release
+
+```bash
+./gradlew publishToGithub
+```
+
+任务执行流程：
+
+1. 校验插件应用于 root 项目；
+2. 读取 `fileDirectory`（默认 `build/libs`）；
+3. 扫描并校验文件：**不允许存在文件夹**，且**每个文件都必须符合命名规则**，否则报错终止；没有任何合规文件时报错终止；
+4. 校验所有文件的模组版本（`ModVersion`）必须一致；
+5. 根据 `tagTemplate` 与模组版本生成 `tag_name`，根据 `modName` 与模组版本生成 release `name`；
+6. 调用 `POST https://api.github.com/repos/{owner}/{repo}/releases` 创建 Release（`prerelease` / `make_latest` 由 `label` 决定，`draft` 固定为 `false`）；
+7. 将目录下的全部 jar 作为资产，逐个调用 `POST /repos/{owner}/{repo}/releases/{release_id}/assets` 上传。
+
+> 若生成的 `tag_name` 在仓库中已存在，GitHub 会返回 `422 Validation Failed`，插件会原样透出该错误并终止任务。
 
 ### collectLibs
 
@@ -278,6 +349,24 @@ build/libs/
 | `requested_status` | 可选 | 仅当配置时发送 |
 
 请求头携带 `Authorization: {token}` 认证，并按 Modrinth 要求携带可唯一识别客户端的 `User-Agent`。
+
+## 发布到 GitHub 的字段
+
+创建一个 Release，请求为 JSON（`POST /repos/{owner}/{repo}/releases`），随后将全部 jar 作为资产上传。字段如下：
+
+| 字段 | 类别 | 取值 |
+|---|---|---|
+| `tag_name` | 自动生成 | 用 `tagTemplate` 展开 `{version}` 得到，如 `v1.0.0` |
+| `name` | 自动生成 | `{modName} {modVersion}`，无 `modName` 时为 `{modVersion}` |
+| `body` | 可选 | 仅当配置 `changelog` 时发送，原样作为 Release 说明 |
+| `draft` | 固定 | `false` |
+| `prerelease` | 由 `label` 决定 | `label=pre` 时 `true`，其余 `false` |
+| `make_latest` | 由 `label` 决定 | `label=latest` 时 `true`，其余 `false` |
+| `target_commitish` | 可选 | 仅当配置时发送，未配置由 GitHub 使用默认分支 |
+
+资产上传使用 `multipart/form-data`，字段名固定为 `asset`。
+
+请求头携带 `Authorization: Bearer {token}`、`Accept: application/vnd.github+json`、`X-GitHub-Api-Version: 2026-03-10` 与可唯一识别客户端的 `User-Agent`。
 
 ## 错误提示
 

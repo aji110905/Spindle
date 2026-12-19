@@ -3,6 +3,8 @@ package top.ajitech.spindle;
 import org.gradle.api.GradleException;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
+import top.ajitech.spindle.publish.github.GithubExtension;
+import top.ajitech.spindle.publish.github.PublishToGithubTask;
 import top.ajitech.spindle.publish.modrinth.ModrinthExtension;
 import top.ajitech.spindle.publish.PublishExtension;
 import top.ajitech.spindle.publish.modrinth.PublishToModrinthTask;
@@ -15,6 +17,7 @@ public class SpindlePlugin implements Plugin<Project> {
     public static final String EXTENSION_NAME = "spindle";
 
     public static final String TASK_NAME = "publishToModrinth";
+    public static final String GITHUB_TASK_NAME = "publishToGithub";
     public static final String COLLECT_LIBS_TASK_NAME = "collectLibs";
     public static final String CLEAN_ARTIFACTS_TASK_NAME = "cleanArtifacts";
     public static final String PUBLISH_ALL_TASK_NAME = "publishAll";
@@ -71,6 +74,22 @@ public class SpindlePlugin implements Plugin<Project> {
             task.getDependencies().set(project.provider(modrinth::getDependencies));
             task.getFileDirectory().set(project.provider(extension::getFileDirectory));
             task.getMaxMinecraftVersion().set(project.provider(modrinth::getMaxMinecraftVersion));
+            task.getProjectDirectory().set(project.getLayout().getProjectDirectory());
+            task.getChangelog().set(project.provider(publish::getChangelog));
+        });
+
+        GithubExtension github = publish.getGithub();
+        project.getTasks().register(GITHUB_TASK_NAME, PublishToGithubTask.class, task -> {
+            task.setGroup("publishing");
+            task.setDescription("Publishes the build artifacts under the configured path to a GitHub Release, one release with all assets, via the Releases API.");
+            task.getModName().set(project.provider(publish::getModName));
+            task.getToken().set(project.provider(github::getToken));
+            task.getOwner().set(project.provider(github::getOwner));
+            task.getRepo().set(project.provider(github::getRepo));
+            task.getTagTemplate().set(project.provider(github::getTagTemplate));
+            task.getLabel().set(project.provider(github::getLabel));
+            task.getTargetCommitish().set(project.provider(github::getTargetCommitish));
+            task.getFileDirectory().set(project.provider(extension::getFileDirectory));
             task.getProjectDirectory().set(project.getLayout().getProjectDirectory());
             task.getChangelog().set(project.provider(publish::getChangelog));
         });

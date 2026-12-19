@@ -6,7 +6,7 @@
 
 A Gradle plugin for publishing build artifacts to [Modrinth](https://modrinth.com/).
 
-The plugin scans all files in a specified directory, parses the **mod version** and **Minecraft version** from the **file name**, automatically generates the version title, version number, and `game_versions`, then calls the Modrinth Create Version API for each file to create a version.
+The plugin scans all files in a specified directory, parses the **mod version** and **Minecraft version** from the **file name**, automatically generates the version title, version number, and `game_versions`, then calls the Modrinth Create Version API for each file to create a version. It also supports publishing the build artifacts as a GitHub Release, uploading all JARs as multiple assets.
 
 Under the hood it uses **Gson** to parse / assemble JSON and **OkHttp** to send network requests, and bundles these dependencies into a **fat JAR** that ships with the plugin.
 
@@ -68,7 +68,7 @@ The plugin exposes configuration through the `spindle` extension. All publish-re
 
 | Option | Type | Description |
 |---|---|---|
-| `fileDirectory` | `String` | The directory containing the files to publish, defaults to `build/libs`. This setting also applies to the `publishToModrinth`, `collectLibs` and `cleanArtifacts` tasks |
+| `fileDirectory` | `String` | The directory containing the files to publish, defaults to `build/libs`. This setting also applies to the `publishToModrinth`, `publishToGithub`, `collectLibs` and `cleanArtifacts` tasks |
 
 ### spindle.publish
 
@@ -102,6 +102,32 @@ Allowed values for `environment`: `client_and_server`, `client_only`, `client_on
 
 Supported dependency types (`dependency_type`): `required`, `optional`, `incompatible`, `embedded`.
 
+### spindle.publish.github (required configuration)
+
+| Option | Type | Description |
+|---|---|---|
+| `token` | `String` | Your GitHub personal access token (PAT). It is recommended not to hardcode it — read it from an environment variable or a Gradle property instead |
+| `owner` | `String` | The repository owner (a personal username or an organization name) |
+| `repo` | `String` | The repository name |
+
+### spindle.publish.github (optional configuration)
+
+| Option | Type | Description |
+|---|---|---|
+| `tagTemplate` | `String` | The tag (`tag_name`) template, using a `{version}` placeholder that is replaced with the **mod version** from the file name. Defaults to `v{version}`, e.g. mod version `1.0.0` produces the tag `v1.0.0` |
+| `label` | enum | The release form label, which decides the `prerelease` and `make_latest` sent when creating the release. One of `none` / `pre` / `latest`, defaults to `latest` |
+| `targetCommitish` | `String` | The branch or commit the tag points at (e.g. `main`, `release`, or a commit SHA). When unset it is omitted from the request and GitHub uses the repository's default branch |
+
+Mapping of `label` to the API fields:
+
+| `label` | `prerelease` | `make_latest` |
+|---|---|---|
+| `none` | `false` | `false` |
+| `pre` | `true` | `false` |
+| `latest` | `false` | `true` |
+
+> For all three values, `prerelease` and `make_latest` are **explicitly sent** to avoid relying on GitHub's defaults.
+
 ### Not configurable fields
 
 The following fields **cannot be configured** and are handled automatically by the plugin (these are the parameters sent in the request to Modrinth):
@@ -113,6 +139,21 @@ The following fields **cannot be configured** and are handled automatically by t
 | `game_versions` | Auto-generated: the list of release versions mapped from the Minecraft version range derived from the file name |
 | `featured` | Always sends `false` |
 | `file_parts` / `primary_file` | Always a single uploaded file (the mod JAR); the field name is fixed to `file` |
+
+### GitHub not-configurable fields
+
+The following fields **cannot be configured** and are handled automatically by the plugin (the parameters sent in the request to GitHub):
+
+| Field | Handling |
+|---|---|
+| `name` | Auto-generated: `{modName} {modVersion}` (or `{modVersion}` when no `modName`); `modVersion` is the mod version from the file name |
+| `tag_name` | Auto-generated: `tagTemplate` with the `{version}` placeholder expanded |
+| `body` | Reuses `spindle.publish.changelog`; omitted from the request when unset. The multi-file "overwrite for all but the first" logic is not applied |
+| `draft` | Always sends `false` |
+| `prerelease` / `make_latest` | Determined solely by `label` (see the table above) |
+| `target_commitish` | Omitted when unset; GitHub then uses the default branch |
+
+The request headers always carry `Authorization: Bearer {token}`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2026-03-10` (GitHub's currently recommended stable API version) and a `User-Agent` that uniquely identifies the client.
 
 ### Full example
 
@@ -148,6 +189,18 @@ spindle {
                 embedded 'my-lib'          // Embedded dependency
             }
         }
+
+        github {
+            owner = 'aji110905'               // Required
+            repo = 'Modrinth-Publish'         // Required
+            // Recommended: read from an environment variable / Gradle property to avoid hardcoding
+            token = System.getenv('GITHUB_TOKEN') ?: project.findProperty('githubToken')
+
+            // The following are all optional
+            tagTemplate = 'v{version}'        // Default v{version}; {version} is replaced with the mod version
+            label = 'latest'                  // none / pre / latest, defaults to latest
+            // targetCommitish = 'main'       // When unset, GitHub uses the default branch
+        }
     }
 }
 ```
@@ -168,6 +221,24 @@ Task execution flow:
 4. Parse the mod identifier, mod version, and Minecraft version from each file name;
 5. Compute the game version range covered by each file;
 6. For each file, call `POST https://api.modrinth.com/v2/version` to create the version and upload the file.
+
+### Publish to a GitHub Release
+
+```bash
+./gradlew publishToGithub
+```
+
+Task execution flow:
+
+1. Verify that the plugin is applied to the root project;
+2. Read `fileDirectory` (defaults to `build/libs`);
+3. Scan and validate the files: **subdirectories are not allowed**, and **every file must conform to the naming rule**, otherwise the task aborts with an error; if there is no valid file at all, it also aborts;
+4. Verify that all files share the same mod version (`ModVersion`);
+5. Generate `tag_name` from `tagTemplate` and the mod version, and the release `name` from `modName` and the mod version;
+6. Call `POST https://api.github.com/repos/{owner}/{repo}/releases` to create the release (`prerelease` / `make_latest` are determined by `label`, `draft` is fixed to `false`);
+7. Upload every JAR in the directory as an asset, one by one, via `POST /repos/{owner}/{repo}/releases/{release_id}/assets`.
+
+> If the generated `tag_name` already exists in the repository, GitHub returns `422 Validation Failed`; the plugin surfaces that error verbatim and aborts the task.
 
 ### collectLibs
 
@@ -278,6 +349,24 @@ For each file, `POST /v2/version` is called with a `multipart/form-data` request
 | `requested_status` | Optional | Sent only when configured |
 
 The request header carries `Authorization: {token}` for authentication, along with a `User-Agent` that uniquely identifies the client as required by Modrinth.
+
+## Fields sent to GitHub
+
+Creates a single release with a JSON request (`POST /repos/{owner}/{repo}/releases`), then uploads all JARs as assets. The fields are:
+
+| Field | Category | Value |
+|---|---|---|
+| `tag_name` | Auto-generated | `tagTemplate` with `{version}` expanded, e.g. `v1.0.0` |
+| `name` | Auto-generated | `{modName} {modVersion}`, or `{modVersion}` when no `modName` |
+| `body` | Optional | Sent only when `changelog` is configured, used verbatim as the release description |
+| `draft` | Fixed | `false` |
+| `prerelease` | Decided by `label` | `true` when `label=pre`, `false` otherwise |
+| `make_latest` | Decided by `label` | `true` when `label=latest`, `false` otherwise |
+| `target_commitish` | Optional | Sent only when configured; GitHub uses the default branch when unset |
+
+Asset uploads use `multipart/form-data` with the field name fixed to `asset`.
+
+The request headers carry `Authorization: Bearer {token}`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2026-03-10` and a `User-Agent` that uniquely identifies the client.
 
 ## Error messages
 
