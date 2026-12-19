@@ -82,10 +82,6 @@ Add `id 'maven-publish'` to the plugins block of each listed subproject's build 
 |---|---|---|
 | `projectId` | `String` | Modrinth 项目 ID。注意：Modrinth 创建版本接口要求使用 **8 位 base62 项目 ID**（如 `P7dR8mSH`），带连字符的项目 slug 会被接口拒绝 |
 | `token` | `String` | Modrinth 访问令牌（PAT）。建议不要硬编码，可从环境变量或 Gradle 属性读取 |
-| `loaders` | `List<String>` | 模组加载器列表，如 `['fabric']`、`['forge']`、`['neoforge']`、`['quilt']` |
-| `environment` | `String` | 版本支持的环境（见下方允许值），必填 |
-
-`environment` 允许值：`client_and_server`、`client_only`、`client_only_server_optional`、`singleplayer_only`、`server_only`、`server_only_client_optional`、`dedicated_server_only`、`client_or_server`、`client_or_server_prefers_both`。
 
 ### spindle.publish.modrinth（可选配置）
 
@@ -93,11 +89,15 @@ Add `id 'maven-publish'` to the plugins block of each listed subproject's build 
 
 | 配置项 | 类型 | 说明 |
 |---|---|---|
+| `loaders` | `List<String>` | 模组加载器列表，如 `['fabric']`、`['forge']`、`['neoforge']`、`['quilt']`。未配置时不随请求发送 |
+| `environment` | `String` | 版本支持的环境（见下方允许值）。未配置时不随请求发送 |
 | `versionType` | `String` | 发布通道：`release` / `beta` / `alpha` |
 | `status` | `String` | 版本状态：`listed` / `archived` / `draft` / `unlisted` / `scheduled` / `unknown` |
 | `requestedStatus` | `String` | 请求的状态：`listed` / `archived` / `draft` / `unlisted` |
 | `dependencies { }` | 配置块 | 依赖项列表，每项包含 Project ID 与依赖类型，支持配置多个 |
 | `maxMinecraftVersion` | `String` | 版本范围计算中末位版本的上界。未配置时通过 `GET /v2/tag/game_version` 实时获取最新正式版（`release`）版本号 |
+
+`environment` 允许值：`client_and_server`、`client_only`、`client_only_server_optional`、`singleplayer_only`、`server_only`、`server_only_client_optional`、`dedicated_server_only`、`client_or_server`、`client_or_server_prefers_both`。
 
 依赖类型（`dependency_type`）支持：`required`、`optional`、`incompatible`、`embedded`。
 
@@ -131,8 +131,8 @@ spindle {
             projectId = 'P7dR8mSH'               // 必填
             // 推荐从环境变量 / Gradle 属性读取，避免硬编码
             token = System.getenv('MODRINTH_TOKEN') ?: project.findProperty('modrinthToken')
-            loaders = ['fabric']                 // 必填
-            environment = 'client_and_server'    // 必填
+            loaders = ['fabric']                 // 可选，模组加载器列表
+            environment = 'client_and_server'    // 可选，版本支持的环境
 
             // 以下均为可选，仅当显式设置时才随请求发送
             versionType = 'release'
@@ -265,8 +265,8 @@ build/libs/
 | `version_number` | 自动生成 | `v{模组版本}-mc{MC版本}`，例如 `v1.0.0-mc1.21` |
 | `game_versions` | 自动生成 | 该文件覆盖范围内的有效游戏版本数组 |
 | `project_id` | 必填 | 配置的 Modrinth 项目 ID |
-| `loaders` | 必填 | 配置的模组加载器 |
-| `environment` | 必填 | 配置的环境 |
+| `loaders` | 可选 | 仅当配置时发送，配置的模组加载器 |
+| `environment` | 可选 | 仅当配置时发送，配置的环境 |
 | `featured` | 固定 | `false` |
 | `file_parts` | 固定 | 上传的 `.jar` 文件（单个） |
 | `primary_file` | 固定 | 上传的 `.jar` 文件（单个） |

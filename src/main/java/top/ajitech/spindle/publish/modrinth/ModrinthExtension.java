@@ -9,9 +9,9 @@ public class ModrinthExtension {
 
     private String projectId;
     private String token;
+
     private List<String> loaders = new ArrayList<>();
     private String environment;
-
     private String versionType;
     private String status;
     private String requestedStatus;

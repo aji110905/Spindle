@@ -74,11 +74,13 @@ public class PublishToModrinthTask extends DefaultTask {
         return token;
     }
 
+    @Optional
     @Input
     public ListProperty<String> getLoaders() {
         return loaders;
     }
 
+    @Optional
     @Input
     public Property<String> getEnvironment() {
         return environment;
@@ -134,11 +136,9 @@ public class PublishToModrinthTask extends DefaultTask {
         // 校验必填参数
         String projectId = requireConfigured(getProjectId(), "projectId (Modrinth project ID)");
         String token = requireConfigured(getToken(), "token (Modrinth access token)");
-        String environment = requireConfigured(getEnvironment(), "environment");
+        // loaders 与 environment 均为可选配置：未配置时不随请求发送。
+        String environment = getEnvironment().getOrNull();
         List<String> loaders = getLoaders().getOrElse(Collections.emptyList());
-        if (loaders.isEmpty()) {
-            throw new GradleException("loaders (mod loaders) is not configured, e.g.: loaders = ['fabric']");
-        }
 
         // 扫描文件目录，获取排序后的待发布文件列表
         File directory = getProjectDirectory().dir(getFileDirectory().get()).get().getAsFile();

@@ -82,10 +82,6 @@ The plugin exposes configuration through the `spindle` extension. All publish-re
 |---|---|---|
 | `projectId` | `String` | The Modrinth project ID. Note: the Modrinth Create Version API requires the **8-character base62 project ID** (e.g. `P7dR8mSH`); a hyphenated project slug will be rejected |
 | `token` | `String` | Your Modrinth personal access token (PAT). It is recommended not to hardcode it — read it from an environment variable or a Gradle property instead |
-| `loaders` | `List<String>` | The list of mod loaders, e.g. `['fabric']`, `['forge']`, `['neoforge']`, `['quilt']` |
-| `environment` | `String` | The environment(s) the version supports (see allowed values below). Required |
-
-Allowed values for `environment`: `client_and_server`, `client_only`, `client_only_server_optional`, `singleplayer_only`, `server_only`, `server_only_client_optional`, `dedicated_server_only`, `client_or_server`, `client_or_server_prefers_both`.
 
 ### spindle.publish.modrinth (optional configuration)
 
@@ -93,11 +89,15 @@ These fields are **only sent with the request when explicitly set in the configu
 
 | Option | Type | Description |
 |---|---|---|
+| `loaders` | `List<String>` | The list of mod loaders, e.g. `['fabric']`, `['forge']`, `['neoforge']`, `['quilt']`. Omitted from the request when unset |
+| `environment` | `String` | The environment(s) the version supports (see allowed values below). Omitted from the request when unset |
 | `versionType` | `String` | The release channel: `release` / `beta` / `alpha` |
 | `status` | `String` | The version status: `listed` / `archived` / `draft` / `unlisted` / `scheduled` / `unknown` |
 | `requestedStatus` | `String` | The requested status: `listed` / `archived` / `draft` / `unlisted` |
 | `dependencies { }` | Config block | A list of dependencies, each containing a Project ID and a dependency type; multiple can be configured |
 | `maxMinecraftVersion` | `String` | The upper bound of the trailing version in the range calculation. When unset, the latest release version is fetched in real time via `GET /v2/tag/game_version` |
+
+Allowed values for `environment`: `client_and_server`, `client_only`, `client_only_server_optional`, `singleplayer_only`, `server_only`, `server_only_client_optional`, `dedicated_server_only`, `client_or_server`, `client_or_server_prefers_both`.
 
 Supported dependency types (`dependency_type`): `required`, `optional`, `incompatible`, `embedded`.
 
@@ -131,8 +131,8 @@ spindle {
             projectId = 'P7dR8mSH'               // Required
             // Recommended: read from an environment variable / Gradle property to avoid hardcoding
             token = System.getenv('MODRINTH_TOKEN') ?: project.findProperty('modrinthToken')
-            loaders = ['fabric']                 // Required
-            environment = 'client_and_server'    // Required
+            loaders = ['fabric']                 // Optional, list of mod loaders
+            environment = 'client_and_server'    // Optional, environment(s) the version supports
 
             // The following are all optional and only sent when explicitly set
             versionType = 'release'
@@ -265,8 +265,8 @@ For each file, `POST /v2/version` is called with a `multipart/form-data` request
 | `version_number` | Auto-generated | `v{mod version}-mc{MC version}`, e.g. `v1.0.0-mc1.21` |
 | `game_versions` | Auto-generated | The array of valid game versions within the file's covered range |
 | `project_id` | Required | The configured Modrinth project ID |
-| `loaders` | Required | The configured mod loaders |
-| `environment` | Required | The configured environment |
+| `loaders` | Optional | Sent only when configured; the configured mod loaders |
+| `environment` | Optional | Sent only when configured; the configured environment |
 | `featured` | Fixed | `false` |
 | `file_parts` | Fixed | The uploaded `.jar` file (single) |
 | `primary_file` | Fixed | The uploaded `.jar` file (single) |

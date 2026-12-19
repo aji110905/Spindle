@@ -115,8 +115,6 @@ public class ModrinthClient {
         data.addProperty("version_number", request.versionNumber());
         data.add("game_versions", JsonUtil.stringListToJsonArray(request.gameVersions()));
         data.addProperty("project_id", request.projectId());
-        data.add("loaders", JsonUtil.stringListToJsonArray(request.loaders()));
-        data.addProperty("environment", request.environment());
         data.addProperty("featured", false);
         JsonArray fileParts = new JsonArray();
         fileParts.add(FILE_PART_NAME);
@@ -124,8 +122,11 @@ public class ModrinthClient {
         data.addProperty("primary_file", FILE_PART_NAME);
 
         //可选参数仅当显式配置时才发送
-        if (!StringUtil.isEmpty(request.changelog())) {
-            data.addProperty("changelog", request.changelog());
+        if (request.loaders() != null && !request.loaders().isEmpty()) {
+            data.add("loaders", JsonUtil.stringListToJsonArray(request.loaders()));
+        }
+        if (!StringUtil.isEmpty(request.environment())) {
+            data.addProperty("environment", request.environment());
         }
         if (!StringUtil.isEmpty(request.versionType())) {
             data.addProperty("version_type", request.versionType());
