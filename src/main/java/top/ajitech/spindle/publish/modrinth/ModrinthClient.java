@@ -21,6 +21,7 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 import org.gradle.api.GradleException;
 import top.ajitech.spindle.entry.McVersion;
+import top.ajitech.spindle.util.HttpUtil;
 import top.ajitech.spindle.util.JsonUtil;
 import top.ajitech.spindle.util.StringUtil;
 
@@ -28,50 +29,24 @@ public class ModrinthClient {
 
     public static final String API_BASE_URL = "https://api.modrinth.com/v2/";
 
-    private static final String USER_AGENT = "aji/spindle-plugin/" + resolvePluginVersion() + " (Gradle plugin)";
-
     public static final String FILE_PART_NAME = "file";
 
     private static final MediaType JSON_MEDIA_TYPE = MediaType.parse("application/json");
     private static final MediaType JAR_MEDIA_TYPE = MediaType.parse("application/java-archive");
 
     private final String token;
-    private final OkHttpClient httpClient;
     private final Gson gson = new Gson();
 
     public ModrinthClient(String token) {
         this.token = token;
-        this.httpClient = new OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(5, TimeUnit.MINUTES)
-                .writeTimeout(5, TimeUnit.MINUTES)
-                .build();
-    }
-
-    /**
-     * 从构建期注入的资源文件读取插件版本号，用于生成 User-Agent；读取失败时回退为 unknown。
-     */
-    private static String resolvePluginVersion() {
-        try (InputStream in = ModrinthClient.class.getResourceAsStream("plugin-version.properties")) {
-            if (in == null) {
-                return "unknown";
-            }
-            Properties properties = new Properties();
-            properties.load(in);
-            return properties.getProperty("version", "unknown");
-        } catch (IOException e) {
-            return "unknown";
-        }
     }
 
     public List<McVersion> fetchReleaseGameVersions() {
         //构建请求
-        Request request = new Request.Builder()
+        Request.Builder request = new Request.Builder()
                 .url(API_BASE_URL + "tag/game_version")
-                .header("User-Agent", USER_AGENT)
                 .header("Accept", "application/json")
-                .get()
-                .build();
+                .get();
 
         //发送请求并获取响应
         String responseBody = execute(request, "Fetching Modrinth game version tags");
@@ -158,13 +133,11 @@ public class ModrinthClient {
                 .build();
 
         //构建 HTTP 请求
-        Request httpRequest = new Request.Builder()
+        Request.Builder httpRequest = new Request.Builder()
                 .url(API_BASE_URL + "version")
                 .header("Authorization", token)
-                .header("User-Agent", USER_AGENT)
                 .header("Accept", "application/json")
-                .post(body)
-                .build();
+                .post(body);
 
         //发送请求并解析响应，返回新版本 ID
         String responseBody = execute(httpRequest, "Publishing version " + request.versionNumber());
@@ -173,8 +146,8 @@ public class ModrinthClient {
         return gson.fromJson(responseBody, JsonObject.class).get("id").getAsString();
     }
 
-    private String execute(Request request, String description) {
-        try (Response response = httpClient.newCall(request).execute()) {
+    private String execute(Request.Builder request, String description) {
+        try (Response response = HttpUtil.execute(request)) {
             String responseBody = response.body() != null ? response.body().string() : "";
             if (!response.isSuccessful()) {
                 throw new GradleException(description + " failed: HTTP " + response.code() + "\nResponse body: " + responseBody);
