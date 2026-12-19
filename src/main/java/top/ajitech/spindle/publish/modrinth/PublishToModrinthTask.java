@@ -199,9 +199,13 @@ public class PublishToModrinthTask extends DefaultTask {
                 string = "Support for Minecraft " + range + " .";
             }
 
+            String versionNumber = "v" + artifact.getModVersion() + "-mc" + artifact.getMinecraftVersion();
+            String modName = getModName().getOrNull();
+            modName = StringUtil.isEmpty(modName) ? versionNumber : modName.trim() + " " + versionNumber;
+
             ModrinthClient.VersionRequest request = new ModrinthClient.VersionRequest(
-                    artifact.displayName(getModName().getOrNull()),
-                    artifact.versionNumber(),
+                    modName,
+                    versionNumber,
                     gameVersions,
                     projectId,
                     getLoaders().getOrElse(Collections.emptyList()),

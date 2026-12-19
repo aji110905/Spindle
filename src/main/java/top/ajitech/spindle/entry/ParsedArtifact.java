@@ -1,7 +1,5 @@
 package top.ajitech.spindle.entry;
 
-import top.ajitech.spindle.util.StringUtil;
-
 import java.io.File;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -42,13 +40,5 @@ public final class ParsedArtifact {
 
     public McVersion getMinecraftVersion() {
         return minecraftVersion;
-    }
-
-    public String versionNumber() {
-        return "v" + modVersion + "-mc" + minecraftVersion;
-    }
-
-    public String displayName(String modName) {
-        return StringUtil.isEmpty(modName) ? versionNumber() : modName.trim() + " " + versionNumber();
     }
 }
