@@ -62,9 +62,21 @@ Add `id 'maven-publish'` to the plugins block of each listed subproject's build 
 
 ## 配置项
 
-插件通过 `spindle` 扩展暴露配置。字段分为四类：**自动生成**、**必填**、**固定值**、**可选**。
+插件通过 `spindle` 扩展暴露配置，所有发布相关配置都位于 `spindle.publish` 之下，Modrinth 相关配置进一步位于 `spindle.publish.modrinth` 之下。字段分为四类：**自动生成**、**必填**、**固定值**、**可选**。
 
-### 必填配置
+### spindle
+
+| 配置项 | 类型 | 说明 |
+|---|---|---|
+| `fileDirectory` | `String` | 待发布文件所在目录，默认 `build/libs`。该配置同时作用于 `publishToModrinth`、`collectLibs` 与 `cleanArtifacts` 任务 |
+
+### spindle.publish
+
+| 配置项 | 类型 | 说明 |
+|---|---|---|
+| `modName` | `String` | 模组显示名称，用于生成版本标题 `name` 的前缀，例如 `My Mod v1.0.0-mc1.21`。未配置时 `name` 直接使用 `version_number` |
+
+### spindle.publish.modrinth（必填配置）
 
 | 配置项 | 类型 | 说明 |
 |---|---|---|
@@ -75,29 +87,27 @@ Add `id 'maven-publish'` to the plugins block of each listed subproject's build 
 
 `environment` 允许值：`client_and_server`、`client_only`、`client_only_server_optional`、`singleplayer_only`、`server_only`、`server_only_client_optional`、`dedicated_server_only`、`client_or_server`、`client_or_server_prefers_both`。
 
-### 可选配置
+### spindle.publish.modrinth（可选配置）
 
 这些字段**仅当在配置中显式设置时才随请求发送**，未配置一律不传。
 
 | 配置项 | 类型 | 说明 |
 |---|---|---|
-| `modName` | `String` | 模组显示名称，用于生成版本标题 `name` 的前缀，例如 `My Mod v1.0.0-mc1.21`。未配置时 `name` 直接使用 `version_number` |
-| `changelog` | `String` | 版本更新日志 |
 | `versionType` | `String` | 发布通道：`release` / `beta` / `alpha` |
 | `status` | `String` | 版本状态：`listed` / `archived` / `draft` / `unlisted` / `scheduled` / `unknown` |
 | `requestedStatus` | `String` | 请求的状态：`listed` / `archived` / `draft` / `unlisted` |
 | `dependencies { }` | 配置块 | 依赖项列表，每项包含 Project ID 与依赖类型，支持配置多个 |
-| `fileDirectory` | `String` | 待发布文件所在目录，默认 `build/libs` |
 | `maxMinecraftVersion` | `String` | 版本范围计算中末位版本的上界。未配置时通过 `GET /v2/tag/game_version` 实时获取最新正式版（`release`）版本号 |
 
 依赖类型（`dependency_type`）支持：`required`、`optional`、`incompatible`、`embedded`。
 
-### 自动生成 / 固定字段
+### 不可配置字段
 
-以下字段**不可配置**，由插件自动处理（向Modrinth发送请求时的是他参数）：
+以下字段**不可配置**，由插件自动处理（向 Modrinth 发送请求时的他参数）：
 
 | 字段 | 处理方式 |
 |---|---|
+| `changelog` | 不可配置，不随请求发送 |
 | `name` | 自动生成：`{modName} {version_number}`（无 `modName` 时为 `{version_number}`） |
 | `version_number` | 自动生成：`v{模组版本}-mc{MC版本}`，如 `v1.0.0-mc1.21` |
 | `game_versions` | 自动生成：按文件名推导的 Minecraft 版本范围映射出的正式版列表 |
@@ -112,26 +122,31 @@ plugins {
 }
 
 spindle {
-    modName = 'My Mod'                       // 可选，用于生成版本标题前缀
-    projectId = 'P7dR8mSH'                   // 必填
-    // 推荐从环境变量 / Gradle 属性读取，避免硬编码
-    token = System.getenv('MODRINTH_TOKEN') ?: project.findProperty('modrinthToken')
-    loaders = ['fabric']                     // 必填
-    environment = 'client_and_server'        // 必填
+    fileDirectory = 'build/libs'                  // 可选，默认 build/libs
 
-    // 以下均为可选，仅当显式设置时才随请求发送
-    //changelog = 'List of changes...'
-    versionType = 'release'
-    // status = 'listed'
-    // requestedStatus = 'listed'
-    // fileDirectory = 'build/libs'
-    // maxMinecraftVersion = '26.3' // 可选，未配置时自动获取最新正式版
+    publish {
+        modName = 'My Mod'                       // 可选，用于生成版本标题前缀
 
-    dependencies {
-        required 'fabric-api'      // 必需依赖
-        optional 'cloth-config'    // 可选依赖
-        incompatible 'sodium'      // 不兼容
-        embedded 'my-lib'          // 内嵌依赖
+        modrinth {
+            projectId = 'P7dR8mSH'               // 必填
+            // 推荐从环境变量 / Gradle 属性读取，避免硬编码
+            token = System.getenv('MODRINTH_TOKEN') ?: project.findProperty('modrinthToken')
+            loaders = ['fabric']                 // 必填
+            environment = 'client_and_server'    // 必填
+
+            // 以下均为可选，仅当显式设置时才随请求发送
+            versionType = 'release'
+            // status = 'listed'
+            // requestedStatus = 'listed'
+            // maxMinecraftVersion = '26.3' // 可选，未配置时自动获取最新正式版
+
+            dependencies {
+                required 'fabric-api'      // 必需依赖
+                optional 'cloth-config'    // 可选依赖
+                incompatible 'sodium'      // 不兼容
+                embedded 'my-lib'          // 内嵌依赖
+            }
+        }
     }
 }
 ```
@@ -255,7 +270,7 @@ build/libs/
 | `featured` | 固定 | `false` |
 | `file_parts` | 固定 | 上传的 `.jar` 文件（单个） |
 | `primary_file` | 固定 | 上传的 `.jar` 文件（单个） |
-| `changelog` | 可选 | 仅当配置时发送 |
+| `changelog` | 固定 | 不可配置，不随请求发送 |
 | `dependencies` | 可选 | 仅当配置时发送，每项为 `{ "project_id": "...", "dependency_type": "..." }` |
 | `version_type` | 可选 | 仅当配置时发送 |
 | `status` | 可选 | 仅当配置时发送 |

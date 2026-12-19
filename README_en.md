@@ -62,9 +62,21 @@ Add `id 'maven-publish'` to the plugins block of each listed subproject's build 
 
 ## Configuration
 
-The plugin exposes configuration through the `spindle` extension. Fields are grouped into four categories: **auto-generated**, **required**, **fixed**, and **optional**.
+The plugin exposes configuration through the `spindle` extension. All publish-related configuration lives under `spindle.publish`, and Modrinth-related configuration lives further under `spindle.publish.modrinth`. Fields are grouped into four categories: **auto-generated**, **required**, **fixed**, and **optional**.
 
-### Required configuration
+### spindle
+
+| Option | Type | Description |
+|---|---|---|
+| `fileDirectory` | `String` | The directory containing the files to publish, defaults to `build/libs`. This setting also applies to the `publishToModrinth`, `collectLibs` and `cleanArtifacts` tasks |
+
+### spindle.publish
+
+| Option | Type | Description |
+|---|---|---|
+| `modName` | `String` | The mod display name, used as the prefix when generating the version title `name`, e.g. `My Mod v1.0.0-mc1.21`. When unset, `name` falls back to `version_number` |
+
+### spindle.publish.modrinth (required configuration)
 
 | Option | Type | Description |
 |---|---|---|
@@ -75,29 +87,27 @@ The plugin exposes configuration through the `spindle` extension. Fields are gro
 
 Allowed values for `environment`: `client_and_server`, `client_only`, `client_only_server_optional`, `singleplayer_only`, `server_only`, `server_only_client_optional`, `dedicated_server_only`, `client_or_server`, `client_or_server_prefers_both`.
 
-### Optional configuration
+### spindle.publish.modrinth (optional configuration)
 
 These fields are **only sent with the request when explicitly set in the configuration**; if left unset they are omitted entirely.
 
 | Option | Type | Description |
 |---|---|---|
-| `modName` | `String` | The mod display name, used as the prefix when generating the version title `name`, e.g. `My Mod v1.0.0-mc1.21`. When unset, `name` falls back to `version_number` |
-| `changelog` | `String` | The changelog for this version |
 | `versionType` | `String` | The release channel: `release` / `beta` / `alpha` |
 | `status` | `String` | The version status: `listed` / `archived` / `draft` / `unlisted` / `scheduled` / `unknown` |
 | `requestedStatus` | `String` | The requested status: `listed` / `archived` / `draft` / `unlisted` |
 | `dependencies { }` | Config block | A list of dependencies, each containing a Project ID and a dependency type; multiple can be configured |
-| `fileDirectory` | `String` | The directory containing the files to publish, defaults to `build/libs` |
 | `maxMinecraftVersion` | `String` | The upper bound of the trailing version in the range calculation. When unset, the latest release version is fetched in real time via `GET /v2/tag/game_version` |
 
 Supported dependency types (`dependency_type`): `required`, `optional`, `incompatible`, `embedded`.
 
-### Auto-generated / fixed fields
+### Not configurable fields
 
 The following fields **cannot be configured** and are handled automatically by the plugin (these are the parameters sent in the request to Modrinth):
 
 | Field | Handling |
 |---|---|
+| `changelog` | Not configurable, not sent with the request |
 | `name` | Auto-generated: `{modName} {version_number}` (or `{version_number}` when no `modName`) |
 | `version_number` | Auto-generated: `v{mod version}-mc{MC version}`, e.g. `v1.0.0-mc1.21` |
 | `game_versions` | Auto-generated: the list of release versions mapped from the Minecraft version range derived from the file name |
@@ -112,26 +122,31 @@ plugins {
 }
 
 spindle {
-    modName = 'My Mod'                       // Optional, used as the version title prefix
-    projectId = 'P7dR8mSH'                   // Required
-    // Recommended: read from an environment variable / Gradle property to avoid hardcoding
-    token = System.getenv('MODRINTH_TOKEN') ?: project.findProperty('modrinthToken')
-    loaders = ['fabric']                     // Required
-    environment = 'client_and_server'        // Required
+    fileDirectory = 'build/libs'                  // Optional, defaults to build/libs
 
-    // The following are all optional and only sent when explicitly set
-    //changelog = 'List of changes...'
-    versionType = 'release'
-    // status = 'listed'
-    // requestedStatus = 'listed'
-    // fileDirectory = 'build/libs'
-    // maxMinecraftVersion = '26.3' // Optional; auto-fetches the latest release when unset
+    publish {
+        modName = 'My Mod'                       // Optional, used as the version title prefix
 
-    dependencies {
-        required 'fabric-api'      // Required dependency
-        optional 'cloth-config'    // Optional dependency
-        incompatible 'sodium'      // Incompatible
-        embedded 'my-lib'          // Embedded dependency
+        modrinth {
+            projectId = 'P7dR8mSH'               // Required
+            // Recommended: read from an environment variable / Gradle property to avoid hardcoding
+            token = System.getenv('MODRINTH_TOKEN') ?: project.findProperty('modrinthToken')
+            loaders = ['fabric']                 // Required
+            environment = 'client_and_server'    // Required
+
+            // The following are all optional and only sent when explicitly set
+            versionType = 'release'
+            // status = 'listed'
+            // requestedStatus = 'listed'
+            // maxMinecraftVersion = '26.3' // Optional; auto-fetches the latest release when unset
+
+            dependencies {
+                required 'fabric-api'      // Required dependency
+                optional 'cloth-config'    // Optional dependency
+                incompatible 'sodium'      // Incompatible
+                embedded 'my-lib'          // Embedded dependency
+            }
+        }
     }
 }
 ```
@@ -255,7 +270,7 @@ For each file, `POST /v2/version` is called with a `multipart/form-data` request
 | `featured` | Fixed | `false` |
 | `file_parts` | Fixed | The uploaded `.jar` file (single) |
 | `primary_file` | Fixed | The uploaded `.jar` file (single) |
-| `changelog` | Optional | Sent only when configured |
+| `changelog` | Fixed | Not configurable, not sent with the request |
 | `dependencies` | Optional | Sent only when configured, each entry as `{ "project_id": "...", "dependency_type": "..." }` |
 | `version_type` | Optional | Sent only when configured |
 | `status` | Optional | Sent only when configured |

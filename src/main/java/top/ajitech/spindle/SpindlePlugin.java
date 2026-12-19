@@ -50,23 +50,24 @@ public class SpindlePlugin implements Plugin<Project> {
             );
         });
 
-        SpindleExtension extension = project.getExtensions().create(EXTENSION_NAME, SpindleExtension.class);
+        SpindleExtension extension = project.getExtensions().create(EXTENSION_NAME, SpindleExtension.class, project.getObjects());
+        PublishExtension publish = extension.getPublish();
+        ModrinthExtension modrinth = publish.getModrinth();
 
         project.getTasks().register(TASK_NAME, PublishToModrinthTask.class, task -> {
             task.setGroup("publishing");
             task.setDescription("Publishes the build artifacts under the configured path to Modrinth, one file at a time, via the Create Version API.");
-            task.getModName().set(project.provider(extension::getModName));
-            task.getToken().set(project.provider(extension::getToken));
-            task.getProjectId().set(project.provider(extension::getProjectId));
-            task.getLoaders().set(project.provider(extension::getLoaders));
-            task.getEnvironment().set(project.provider(extension::getEnvironment));
-            task.getChangelog().set(project.provider(extension::getChangelog));
-            task.getVersionType().set(project.provider(extension::getVersionType));
-            task.getStatus().set(project.provider(extension::getStatus));
-            task.getRequestedStatus().set(project.provider(extension::getRequestedStatus));
-            task.getDependencies().set(project.provider(extension::getDependencies));
+            task.getModName().set(project.provider(publish::getModName));
+            task.getToken().set(project.provider(modrinth::getToken));
+            task.getProjectId().set(project.provider(modrinth::getProjectId));
+            task.getLoaders().set(project.provider(modrinth::getLoaders));
+            task.getEnvironment().set(project.provider(modrinth::getEnvironment));
+            task.getVersionType().set(project.provider(modrinth::getVersionType));
+            task.getStatus().set(project.provider(modrinth::getStatus));
+            task.getRequestedStatus().set(project.provider(modrinth::getRequestedStatus));
+            task.getDependencies().set(project.provider(modrinth::getDependencies));
             task.getFileDirectory().set(project.provider(extension::getFileDirectory));
-            task.getMaxMinecraftVersion().set(project.provider(extension::getMaxMinecraftVersion));
+            task.getMaxMinecraftVersion().set(project.provider(modrinth::getMaxMinecraftVersion));
             task.getProjectDirectory().set(project.getLayout().getProjectDirectory());
         });
 
