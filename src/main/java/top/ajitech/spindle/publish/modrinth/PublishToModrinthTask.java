@@ -193,14 +193,13 @@ public class PublishToModrinthTask extends DefaultTask {
 
         artifacts.sort(Comparator.comparing(ParsedArtifact::getMinecraftVersion));
 
-        // 获取所有文件的 Minecraft 版本号并排序
+        // 获取所有文件的 Minecraft 版本号
         List<McVersion> versions = new ArrayList<>();
         for (ParsedArtifact artifact : artifacts) {
             if (!versions.contains(artifact.getMinecraftVersion())) {
                 versions.add(artifact.getMinecraftVersion());
             }
         }
-        versions.sort(null);
 
         // 创建 Modrinth 客户端
         ModrinthClient client = new ModrinthClient(token);
