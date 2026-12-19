@@ -55,8 +55,8 @@ public class SpindlePlugin implements Plugin<Project> {
 
         SpindleExtension extension = project.getExtensions().create(EXTENSION_NAME, SpindleExtension.class, project.getObjects());
         PublishExtension publish = extension.getPublish();
-        ModrinthExtension modrinth = publish.getModrinth();
 
+        ModrinthExtension modrinth = publish.getModrinth();
         project.getTasks().register(TASK_NAME, PublishToModrinthTask.class, task -> {
             task.setGroup("publishing");
             task.setDescription("Publishes the build artifacts under the configured path to Modrinth, one file at a time, via the Create Version API.");
@@ -72,6 +72,7 @@ public class SpindlePlugin implements Plugin<Project> {
             task.getFileDirectory().set(project.provider(extension::getFileDirectory));
             task.getMaxMinecraftVersion().set(project.provider(modrinth::getMaxMinecraftVersion));
             task.getProjectDirectory().set(project.getLayout().getProjectDirectory());
+            task.getChangelog().set(project.provider(publish::getChangelog));
         });
 
         project.getTasks().register(COLLECT_LIBS_TASK_NAME, CollectLibsTask.class, task -> {

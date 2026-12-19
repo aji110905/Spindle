@@ -75,6 +75,7 @@ The plugin exposes configuration through the `spindle` extension. All publish-re
 | Option | Type | Description |
 |---|---|---|
 | `modName` | `String` | The mod display name, used as the prefix when generating the version title `name`, e.g. `My Mod v1.0.0-mc1.21`. When unset, `name` falls back to `version_number` |
+| `changelog` | `String` | The version changelog. Omitted from the request when unset; when publishing multiple files, the changelog of **all files except the first** is automatically overwritten with `Support for Minecraft {version range} .` |
 
 ### spindle.publish.modrinth (required configuration)
 
@@ -107,7 +108,6 @@ The following fields **cannot be configured** and are handled automatically by t
 
 | Field | Handling |
 |---|---|
-| `changelog` | Not configurable, not sent with the request |
 | `name` | Auto-generated: `{modName} {version_number}` (or `{version_number}` when no `modName`) |
 | `version_number` | Auto-generated: `v{mod version}-mc{MC version}`, e.g. `v1.0.0-mc1.21` |
 | `game_versions` | Auto-generated: the list of release versions mapped from the Minecraft version range derived from the file name |
@@ -126,6 +126,7 @@ spindle {
 
     publish {
         modName = 'My Mod'                       // Optional, used as the version title prefix
+        changelog = 'Added new features'        // Optional, version changelog; automatically overwritten for all but the first file
 
         modrinth {
             projectId = 'P7dR8mSH'               // Required
@@ -270,7 +271,7 @@ For each file, `POST /v2/version` is called with a `multipart/form-data` request
 | `featured` | Fixed | `false` |
 | `file_parts` | Fixed | The uploaded `.jar` file (single) |
 | `primary_file` | Fixed | The uploaded `.jar` file (single) |
-| `changelog` | Fixed | Not configurable, not sent with the request |
+| `changelog` | Optional | Sent only when configured; when publishing multiple files, the changelog of all files except the first is auto-generated as `Support for Minecraft {version range} .` |
 | `dependencies` | Optional | Sent only when configured, each entry as `{ "project_id": "...", "dependency_type": "..." }` |
 | `version_type` | Optional | Sent only when configured |
 | `status` | Optional | Sent only when configured |

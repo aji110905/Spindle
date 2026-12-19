@@ -245,6 +245,11 @@ public class PublishToModrinthTask extends DefaultTask {
                         + " contains no release Minecraft version known by Modrinth. Check the maxMinecraftVersion setting and the Minecraft version in the file name.");
             }
 
+            String string = getChangelog().getOrNull();
+            if (string != null && published != 0) {
+                string = "Support for Minecraft " + range + " .";
+            }
+
             ModrinthClient.VersionRequest request = new ModrinthClient.VersionRequest(
                     artifact.displayName(getModName().getOrNull()),
                     artifact.versionNumber(),
@@ -252,7 +257,7 @@ public class PublishToModrinthTask extends DefaultTask {
                     projectId,
                     loaders,
                     environment,
-                    getChangelog().getOrNull(),
+                    string,
                     getVersionType().getOrNull(),
                     getStatus().getOrNull(),
                     getRequestedStatus().getOrNull(),

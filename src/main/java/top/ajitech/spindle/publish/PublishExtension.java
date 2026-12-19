@@ -7,6 +7,7 @@ import top.ajitech.spindle.publish.modrinth.ModrinthExtension;
 
 public class PublishExtension {
     private String modName;
+    private String changelog;
 
     private final ModrinthExtension modrinth;
 
@@ -21,6 +22,14 @@ public class PublishExtension {
 
     public void setModName(String modName) {
         this.modName = modName;
+    }
+
+    public String getChangelog() {
+        return changelog;
+    }
+
+    public void setChangelog(String changelog) {
+        this.changelog = changelog;
     }
 
     public ModrinthExtension getModrinth() {

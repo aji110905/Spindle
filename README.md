@@ -75,6 +75,7 @@ Add `id 'maven-publish'` to the plugins block of each listed subproject's build 
 | 配置项 | 类型 | 说明 |
 |---|---|---|
 | `modName` | `String` | 模组显示名称，用于生成版本标题 `name` 的前缀，例如 `My Mod v1.0.0-mc1.21`。未配置时 `name` 直接使用 `version_number` |
+| `changelog` | `String` | 版本更新说明（changelog）。未配置时不随请求发送；多文件发布时，**非首个文件**的 changelog 会被自动覆盖为 `Support for Minecraft {版本范围} .` |
 
 ### spindle.publish.modrinth（必填配置）
 
@@ -107,7 +108,6 @@ Add `id 'maven-publish'` to the plugins block of each listed subproject's build 
 
 | 字段 | 处理方式 |
 |---|---|
-| `changelog` | 不可配置，不随请求发送 |
 | `name` | 自动生成：`{modName} {version_number}`（无 `modName` 时为 `{version_number}`） |
 | `version_number` | 自动生成：`v{模组版本}-mc{MC版本}`，如 `v1.0.0-mc1.21` |
 | `game_versions` | 自动生成：按文件名推导的 Minecraft 版本范围映射出的正式版列表 |
@@ -126,6 +126,7 @@ spindle {
 
     publish {
         modName = 'My Mod'                       // 可选，用于生成版本标题前缀
+        changelog = 'Added new features'        // 可选，版本更新说明；多文件发布时非首个文件会自动覆盖
 
         modrinth {
             projectId = 'P7dR8mSH'               // 必填
@@ -270,7 +271,7 @@ build/libs/
 | `featured` | 固定 | `false` |
 | `file_parts` | 固定 | 上传的 `.jar` 文件（单个） |
 | `primary_file` | 固定 | 上传的 `.jar` 文件（单个） |
-| `changelog` | 固定 | 不可配置，不随请求发送 |
+| `changelog` | 可选 | 仅当配置时发送；多文件发布时，非首个文件的 changelog 自动生成为 `Support for Minecraft {版本范围} .` |
 | `dependencies` | 可选 | 仅当配置时发送，每项为 `{ "project_id": "...", "dependency_type": "..." }` |
 | `version_type` | 可选 | 仅当配置时发送 |
 | `status` | 可选 | 仅当配置时发送 |
