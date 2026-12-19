@@ -1,4 +1,4 @@
-package top.ajitech.spindle;
+package top.ajitech.spindle.publish.modrinth;
 
 import java.util.ArrayList;
 import java.util.Collections;

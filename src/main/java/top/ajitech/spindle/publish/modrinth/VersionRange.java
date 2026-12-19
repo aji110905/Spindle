@@ -1,4 +1,6 @@
-package top.ajitech.spindle;
+package top.ajitech.spindle.publish.modrinth;
+
+import top.ajitech.spindle.entry.McVersion;
 
 public final class VersionRange {
     private final McVersion lower;

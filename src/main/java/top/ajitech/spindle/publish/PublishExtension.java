@@ -1,8 +1,9 @@
-package top.ajitech.spindle;
+package top.ajitech.spindle.publish;
 
 import javax.inject.Inject;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.Action;
+import top.ajitech.spindle.publish.modrinth.ModrinthExtension;
 
 public class PublishExtension {
     private String modName;

@@ -16,6 +16,8 @@ import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
+import top.ajitech.spindle.entry.McVersion;
+import top.ajitech.spindle.entry.ParsedArtifact;
 
 @DisableCachingByDefault(because = "This task deletes files on disk, so its result cannot be cached.")
 public class CleanArtifactsTask extends DefaultTask {

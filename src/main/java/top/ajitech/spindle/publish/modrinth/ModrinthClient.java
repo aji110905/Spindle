@@ -1,4 +1,4 @@
-package top.ajitech.spindle;
+package top.ajitech.spindle.publish.modrinth;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -20,6 +20,7 @@ import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 import org.gradle.api.GradleException;
+import top.ajitech.spindle.entry.McVersion;
 import top.ajitech.spindle.util.JsonUtil;
 import top.ajitech.spindle.util.StringUtil;
 

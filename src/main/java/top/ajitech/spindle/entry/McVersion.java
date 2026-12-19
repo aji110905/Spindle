@@ -1,4 +1,4 @@
-package top.ajitech.spindle;
+package top.ajitech.spindle.entry;
 
 import java.util.Objects;
 

@@ -1,4 +1,4 @@
-package top.ajitech.spindle;
+package top.ajitech.spindle.publish.modrinth;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -19,6 +19,8 @@ import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
+import top.ajitech.spindle.entry.McVersion;
+import top.ajitech.spindle.entry.ParsedArtifact;
 import top.ajitech.spindle.util.StringUtil;
 
 @DisableCachingByDefault(because = "The publish task performs network requests, so its results cannot be cached")

@@ -3,6 +3,9 @@ package top.ajitech.spindle;
 import org.gradle.api.GradleException;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
+import top.ajitech.spindle.publish.modrinth.ModrinthExtension;
+import top.ajitech.spindle.publish.PublishExtension;
+import top.ajitech.spindle.publish.modrinth.PublishToModrinthTask;
 
 import java.util.ArrayList;
 import java.util.List;

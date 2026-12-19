@@ -3,10 +3,8 @@ package top.ajitech.spindle;
 import javax.inject.Inject;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.Action;
+import top.ajitech.spindle.publish.PublishExtension;
 
-/**
- * 插件根扩展，通过 {@code spindle { publish { ... } } } 配置。
- */
 public class SpindleExtension {
     private String fileDirectory = "build/libs";
 
