@@ -33,32 +33,22 @@ plugins {
 }
 ```
 
-## 前置要求：子项目必须应用 maven-publish
+## 关于 maven-publish 插件
 
-插件初始化时会检查**每个子项目**是否都应用了 `maven-publish` 插件；检查发生在配置阶段结束、任何任务执行之前，因此问题会在构建开始阶段暴露。
+插件**不再强制**所有子项目应用 `maven-publish`。`publishAll` 任务会扫描全部项目，只对**已应用 `maven-publish` 插件**的项目挂载其 `publish` 任务依赖，未安装该插件的项目会被**静默跳过**，不会报错也不会打印任何日志。
 
-- 只要有子项目缺失该插件，构建立即失败，错误信息会**一次性列出所有**缺失的项目路径（多级子项目同样检查，如 `:app:inner`）；
-- **根项目不要求**应用 `maven-publish`，只有子项目需要；
-- 没有子项目时，检查自然通过；
-- 由根脚本统一应用（`subprojects { apply plugin: 'maven-publish' }`）同样视为已安装。
-
-每个子项目的 `build.gradle`：
+- 需要参与 `publishAll` 的项目，在 `build.gradle` 中按需应用插件即可：
 
 ```groovy
 plugins {
     id 'java'
-    id 'maven-publish'   // 必须
+    id 'maven-publish'   // 需要参与 publishAll 时应用
 }
 ```
 
-未满足时的报错示例：
-
-```
-The spindle plugin requires the 'maven-publish' plugin to be applied in every subproject, but it is missing in:
-  - :app
-  - :core
-Add `id 'maven-publish'` to the plugins block of each listed subproject's build script. The root project does not need the 'maven-publish' plugin.
-```
+- 未应用 `maven-publish` 的项目不参与 `publishAll`，且不会影响构建；
+- 由根脚本统一应用（`subprojects { apply plugin: 'maven-publish' }`）同样视为已安装；
+- 想控制根项目自身的 `publish` 是否参与，使用下文 `includeRootPublish` 配置项。
 
 ## 配置项
 
@@ -69,6 +59,7 @@ Add `id 'maven-publish'` to the plugins block of each listed subproject's build 
 | 配置项 | 类型 | 说明 |
 |---|---|---|
 | `fileDirectory` | `String` | 待发布文件所在目录，默认 `build/libs`。该配置同时作用于 `publishToModrinth`、`publishToGithub`、`collectLibs` 与 `cleanArtifacts` 任务 |
+| `includeRootPublish` | `boolean` | 控制 `publishAll` 是否运行**根项目**自身的 `publish` 任务，默认 `true`。设为 `false` 时根项目的 `publish` 不参与 `publishAll`；即使为 `true`，若根项目未应用 `maven-publish`，仍会被静默跳过 |
 
 ### spindle.publish
 
@@ -164,6 +155,7 @@ plugins {
 
 spindle {
     fileDirectory = 'build/libs'                  // 可选，默认 build/libs
+    // includeRootPublish = true                 // 可选，控制 publishAll 是否运行根项目的 publish，默认 true
 
     publish {
         modName = 'My Mod'                       // 可选，用于生成版本标题前缀
@@ -272,11 +264,11 @@ spindle {
 ./gradlew publishAll
 ```
 
-在 `publishing` 组中注册的聚合任务，一次性触发**除根项目外**每个子项目的 `publish` 任务（多级子项目同样覆盖，如 `:app:inner:publish`）。
+在 `publishing` 组中注册的聚合任务，一次性触发**所有已应用 `maven-publish` 插件**项目的 `publish` 任务（多级子项目同样覆盖，如 `:app:inner:publish`）。
 
-- 根项目自身不参与，即使它没有应用 `maven-publish` 也不受影响；
-- 触发的是子项目 `maven-publish` 插件提供的 `publish` 任务，依赖已在「前置要求」中强制；
-- 任一子项目 `publish` 失败，构建立即终止，其余未执行的任务不会运行。
+- 只对已应用 `maven-publish` 的项目生效；未应用该插件的项目被**静默跳过**，不报错、不打印任何日志；
+- 根项目自身默认参与，由 `spindle.includeRootPublish` 控制（默认 `true`）；即使为 `true`，若根项目未应用 `maven-publish`，也会被静默跳过；
+- 任一被触发的 `publish` 失败，构建立即终止，其余未执行的任务不会运行。
 
 ## 文件命名规则
 

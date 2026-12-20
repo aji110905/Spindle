@@ -7,6 +7,7 @@ import top.ajitech.spindle.publish.PublishExtension;
 
 public class SpindleExtension {
     private String fileDirectory = "build/libs";
+    private boolean includeRootPublish = true;
 
     private final PublishExtension publish;
 
@@ -21,6 +22,14 @@ public class SpindleExtension {
 
     public void setFileDirectory(String fileDirectory) {
         this.fileDirectory = fileDirectory;
+    }
+
+    public boolean isIncludeRootPublish() {
+        return includeRootPublish;
+    }
+
+    public void setIncludeRootPublish(boolean includeRootPublish) {
+        this.includeRootPublish = includeRootPublish;
     }
 
     public PublishExtension getPublish() {

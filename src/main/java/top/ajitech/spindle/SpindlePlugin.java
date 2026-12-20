@@ -9,10 +9,6 @@ import top.ajitech.spindle.publish.modrinth.ModrinthExtension;
 import top.ajitech.spindle.publish.PublishExtension;
 import top.ajitech.spindle.publish.modrinth.PublishToModrinthTask;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.StringJoiner;
-
 public class SpindlePlugin implements Plugin<Project> {
     public static final String EXTENSION_NAME = "spindle";
 
@@ -22,39 +18,12 @@ public class SpindlePlugin implements Plugin<Project> {
     public static final String CLEAN_ARTIFACTS_TASK_NAME = "cleanArtifacts";
     public static final String PUBLISH_ALL_TASK_NAME = "publishAll";
 
-    public static final String MAVEN_PUBLISH_PLUGIN_ID = "maven-publish";
-
     @Override
     public void apply(Project project) {
         //确保插件只能应用于 root 项目，应用于子项目时在配置阶段直接报错终止。
         if (project != project.getRootProject()) {
             throw new GradleException("The spindle plugin can only be applied to the root project, but it was applied to subproject \"" + project.getPath() + "\". Apply the plugin in the build script of the root project.");
         }
-
-        //检查每个子项目都已应用 maven-publish 插件，缺失时在配置阶段结束、任何任务执行之前报错终止。
-        project.getGradle().projectsEvaluated(gradle -> {
-            List<String> missingProjects = new ArrayList<>();
-            for (Project subproject : project.getAllprojects()) {
-                if (subproject == project) {
-                    continue;
-                }
-                if (!subproject.getPluginManager().hasPlugin(MAVEN_PUBLISH_PLUGIN_ID)) {
-                    missingProjects.add(subproject.getPath());
-                }
-            }
-            if (missingProjects.isEmpty()) {
-                return;
-            }
-            StringJoiner missingList = new StringJoiner("\n");
-            for (String missingProject : missingProjects) {
-                missingList.add(" - " + missingProject);
-            }
-            throw new GradleException(
-                    "The spindle plugin requires the '" + MAVEN_PUBLISH_PLUGIN_ID + "' plugin to be applied in every subproject, but it is missing in:" +
-                    "\n" + missingList +
-                    "\nAdd `id '" + MAVEN_PUBLISH_PLUGIN_ID + "'` to the plugins block of each listed subproject's build script. The root project does not need the '" + MAVEN_PUBLISH_PLUGIN_ID + "' plugin."
-            );
-        });
 
         SpindleExtension extension = project.getExtensions().create(EXTENSION_NAME, SpindleExtension.class, project.getObjects());
         PublishExtension publish = extension.getPublish();
@@ -108,9 +77,12 @@ public class SpindlePlugin implements Plugin<Project> {
 
         project.getTasks().register(PUBLISH_ALL_TASK_NAME, task -> {
             task.setGroup("publishing");
-            task.setDescription("Runs the publish task of every subproject; the root project itself is excluded.");
+            task.setDescription("Runs the publish task of every project that has the maven-publish plugin applied; projects without it are silently skipped.");
             for (Project subproject : project.getAllprojects()) {
-                if (subproject == project) {
+                if (subproject == project && !extension.isIncludeRootPublish()) {
+                    continue;
+                }
+                if (!subproject.getPluginManager().hasPlugin("maven-publish")) {
                     continue;
                 }
                 task.dependsOn(subproject.getPath() + ":" + "publish");

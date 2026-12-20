@@ -33,32 +33,22 @@ plugins {
 }
 ```
 
-## Requirement: every subproject must apply maven-publish
+## About the maven-publish plugin
 
-When the plugin initializes, it checks that **every subproject** has applied the `maven-publish` plugin. The check runs at the end of the configuration phase, before any task executes, so problems surface at the start of the build.
+The plugin **no longer requires** every subproject to apply `maven-publish`. The `publishAll` task scans all projects and only wires the `publish` task of those that **have applied the `maven-publish` plugin**; projects without it are **silently skipped**, producing no error and no log output.
 
-- If any subproject is missing the plugin, the build fails immediately and the error message lists **all** offending project paths at once (nested subprojects are checked too, e.g. `:app:inner`);
-- The **root project is exempt**: it does not need `maven-publish`, only subprojects do;
-- When there are no subprojects, the check passes trivially;
-- Applying it centrally from the root script (`subprojects { apply plugin: 'maven-publish' }`) also counts as applied.
-
-In each subproject's `build.gradle`:
+- A project that should take part in `publishAll` simply applies the plugin in its `build.gradle`:
 
 ```groovy
 plugins {
     id 'java'
-    id 'maven-publish'   // required
+    id 'maven-publish'   // apply when the project should take part in publishAll
 }
 ```
 
-Example failure message:
-
-```
-The spindle plugin requires the 'maven-publish' plugin to be applied in every subproject, but it is missing in:
-  - :app
-  - :core
-Add `id 'maven-publish'` to the plugins block of each listed subproject's build script. The root project does not need the 'maven-publish' plugin.
-```
+- Projects without `maven-publish` do not participate in `publishAll` and do not affect the build;
+- Applying it centrally from the root script (`subprojects { apply plugin: 'maven-publish' }`) also counts as applied;
+- To control whether the **root project's** own `publish` participates, use the `includeRootPublish` option described below.
 
 ## Configuration
 
@@ -69,6 +59,7 @@ The plugin exposes configuration through the `spindle` extension. All publish-re
 | Option | Type | Description |
 |---|---|---|
 | `fileDirectory` | `String` | The directory containing the files to publish, defaults to `build/libs`. This setting also applies to the `publishToModrinth`, `publishToGithub`, `collectLibs` and `cleanArtifacts` tasks |
+| `includeRootPublish` | `boolean` | Controls whether `publishAll` runs the **root project's** own `publish` task, defaults to `true`. When set to `false`, the root project's `publish` is excluded from `publishAll`; even when `true`, the root project is silently skipped if it has not applied `maven-publish` |
 
 ### spindle.publish
 
@@ -164,6 +155,7 @@ plugins {
 
 spindle {
     fileDirectory = 'build/libs'                  // Optional, defaults to build/libs
+    // includeRootPublish = true                 // Optional, controls whether publishAll runs the root project's publish, defaults to true
 
     publish {
         modName = 'My Mod'                       // Optional, used as the version title prefix
@@ -272,11 +264,11 @@ If the directory does not exist or no conforming file remains, it returns with a
 ./gradlew publishAll
 ```
 
-An aggregate task registered in the `publishing` group that triggers the `publish` task of **every subproject** (the root project itself is excluded). Nested subprojects are covered too (e.g. `:app:inner:publish`).
+An aggregate task registered in the `publishing` group that triggers the `publish` task of **every project that has applied `maven-publish`**. Nested subprojects are covered too (e.g. `:app:inner:publish`).
 
-- The root project is not involved: it is unaffected even if `maven-publish` is not applied to it;
-- What is triggered is the `publish` task provided by each subproject's `maven-publish` plugin, which is already enforced by the "Requirement" check above;
-- If any subproject's `publish` fails, the build stops immediately and the remaining tasks do not run.
+- Only projects with `maven-publish` applied are wired in; projects without it are **silently skipped**, producing no error and no log output;
+- The root project participates by default, controlled by `spindle.includeRootPublish` (default `true`); even when `true`, the root project is silently skipped if it has not applied `maven-publish`;
+- If any triggered `publish` fails, the build stops immediately and the remaining tasks do not run.
 
 ## File naming rule
 
